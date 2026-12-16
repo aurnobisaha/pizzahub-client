@@ -13,11 +13,25 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("customer");
+  const [role, setRole] = useState<"customer" | "vendor">("customer");
   const [loading, setLoading] = useState(false);
+
+  // Password requirements
+  const hasMinLength = password.length >= 6;
+  const hasUppercase = /[A-Z]/.test(password);
+  const hasLowercase = /[a-z]/.test(password);
+
+  const isPasswordValid =
+    hasMinLength && hasUppercase && hasLowercase;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (!isPasswordValid) {
+      toast.error("Please fulfill all password requirements.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -25,7 +39,7 @@ export default function RegisterPage() {
         name,
         email,
         password,
-        // Role will be assigned securely on the server later.
+        role,
       });
 
       if (error) {
@@ -49,16 +63,19 @@ export default function RegisterPage() {
           <h1 className="text-3xl font-bold text-gray-900">
             Create Account
           </h1>
+
           <p className="mt-2 text-gray-600">
             Join PizzaHub and enjoy delicious food.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Full Name */}
           <div>
             <label className="mb-2 block font-medium text-gray-700">
               Full Name
             </label>
+
             <input
               type="text"
               value={name}
@@ -69,10 +86,12 @@ export default function RegisterPage() {
             />
           </div>
 
+          {/* Email */}
           <div>
             <label className="mb-2 block font-medium text-gray-700">
               Email Address
             </label>
+
             <input
               type="email"
               value={email}
@@ -83,28 +102,67 @@ export default function RegisterPage() {
             />
           </div>
 
+          {/* Password */}
           <div>
             <label className="mb-2 block font-medium text-gray-700">
               Password
             </label>
+
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 6 characters"
+              placeholder="Create a password"
               minLength={6}
+              pattern="(?=.*[a-z])(?=.*[A-Z]).{6,}"
+              title="Password must contain at least 6 characters, one uppercase and one lowercase letter."
               required
               className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-orange-500"
             />
+
+            {/* Live Password Requirements */}
+            <div className="mt-3 space-y-2 text-sm">
+              <p className="font-medium text-gray-700">
+                Password must contain:
+              </p>
+
+              <p
+                className={
+                  hasMinLength ? "text-green-600" : "text-gray-500"
+                }
+              >
+                {hasMinLength ? "✓" : "○"} At least 6 characters
+              </p>
+
+              <p
+                className={
+                  hasUppercase ? "text-green-600" : "text-gray-500"
+                }
+              >
+                {hasUppercase ? "✓" : "○"} At least one uppercase letter (A-Z)
+              </p>
+
+              <p
+                className={
+                  hasLowercase ? "text-green-600" : "text-gray-500"
+                }
+              >
+                {hasLowercase ? "✓" : "○"} At least one lowercase letter (a-z)
+              </p>
+            </div>
           </div>
 
+          {/* Account Type */}
           <div>
             <label className="mb-2 block font-medium text-gray-700">
               Account Type
             </label>
+
             <select
               value={role}
-              onChange={(e) => setRole(e.target.value)}
+              onChange={(e) =>
+                setRole(e.target.value as "customer" | "vendor")
+              }
               className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 outline-none focus:border-orange-500"
             >
               <option value="customer">Customer</option>
@@ -112,9 +170,10 @@ export default function RegisterPage() {
             </select>
           </div>
 
+          {/* Submit */}
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !isPasswordValid}
             className="w-full rounded-lg bg-orange-600 py-3 font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? "Creating Account..." : "Create Account"}
@@ -134,3 +193,4 @@ export default function RegisterPage() {
     </main>
   );
 }
+

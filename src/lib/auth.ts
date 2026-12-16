@@ -1,6 +1,8 @@
+
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { jwt } from "better-auth/plugins";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import clientPromise from "./mongodb";
 
 const client = await clientPromise;
@@ -31,7 +33,7 @@ export const auth = betterAuth({
         type: "string",
         required: false,
         defaultValue: "customer",
-        input: false,
+        input: true,
       },
       isBlocked: {
         type: "boolean",
@@ -58,5 +60,48 @@ export const auth = betterAuth({
     },
   },
 
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/sign-up/email") {
+        const password = ctx.body?.password;
+
+        if (
+          typeof password !== "string" ||
+          !/[A-Z]/.test(password) ||
+          !/[a-z]/.test(password)
+        ) {
+          throw new APIError("BAD_REQUEST", {
+            message:
+              "Password must contain at least one uppercase and one lowercase letter.",
+          });
+        }
+      }
+    }),
+  },
+
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          const role = user.role || "customer";
+
+          if (role !== "customer" && role !== "vendor") {
+            throw new APIError("BAD_REQUEST", {
+              message: "Invalid account role.",
+            });
+          }
+
+          return {
+            data: {
+              ...user,
+              role,
+            },
+          };
+        },
+      },
+    },
+  },
+
   plugins: [jwt()],
 });
+
