@@ -1,7 +1,40 @@
+
+"use client";
+
 import Link from "next/link";
-import { Pizza } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Pizza, LogOut, User } from "lucide-react";
+import toast from "react-hot-toast";
+import { authClient } from "@/lib/auth-client";
+import Image from "next/image";
 
 export default function Navbar() {
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+  const [loading, setLoading] = useState(false);
+
+  const handleLogout = async () => {
+    setLoading(true);
+
+    try {
+      const { error } = await authClient.signOut();
+
+      if (error) {
+        toast.error(error.message || "Logout failed");
+        return;
+      }
+
+      toast.success("Logged out successfully!");
+      router.push("/");
+      router.refresh();
+    } catch {
+      toast.error("Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <header className="sticky top-0 z-50 border-b border-gray-200 bg-white">
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
@@ -13,7 +46,10 @@ export default function Navbar() {
         </Link>
 
         <div className="hidden items-center gap-8 md:flex">
-          <Link href="/" className="font-medium text-gray-700 hover:text-orange-600">
+          <Link
+            href="/"
+            className="font-medium text-gray-700 hover:text-orange-600"
+          >
             Home
           </Link>
 
@@ -21,24 +57,59 @@ export default function Navbar() {
             href="/menu"
             className="font-medium text-gray-700 hover:text-orange-600"
           >
-             Menu
+            Menu
           </Link>
         </div>
 
         <div className="flex items-center gap-3">
-          <Link
-            href="/login"
-            className="rounded-lg px-4 py-2 font-semibold text-gray-700 hover:text-orange-600"
-          >
-            Sign In
-          </Link>
+          {isPending ? null : session?.user ? (
+            <>
+              <div className="flex items-center gap-2">
+                {session.user.image ? (
+                  <Image
+                    src={session.user.image}
+                    alt={session.user.name}
+                    width={36}
+                    height={36}
+                    className="h-9 w-9 rounded-full border border-gray-200 object-cover"
+                  />
+                ) : (
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-orange-100 text-orange-600">
+                    <User size={20} />
+                  </div>
+                )}
 
-          <Link
-            href="/register"
-            className="rounded-lg bg-orange-600 px-5 py-2.5 font-semibold text-white transition hover:bg-orange-700"
-          >
-            Get Started
-          </Link>
+                <span className="hidden font-semibold text-gray-800 sm:block">
+                  {session.user.name}
+                </span>
+              </div>
+
+              <button
+                onClick={handleLogout}
+                disabled={loading}
+                className="flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2.5 font-semibold text-white transition hover:bg-orange-700 disabled:opacity-60"
+              >
+                <LogOut size={18} />
+                {loading ? "Logging out..." : "Logout"}
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="rounded-lg px-4 py-2 font-semibold text-gray-700 hover:text-orange-600"
+              >
+                Sign In
+              </Link>
+
+              <Link
+                href="/register"
+                className="rounded-lg bg-orange-600 px-5 py-2.5 font-semibold text-white transition hover:bg-orange-700"
+              >
+                Get Started
+              </Link>
+            </>
+          )}
         </div>
       </nav>
     </header>
