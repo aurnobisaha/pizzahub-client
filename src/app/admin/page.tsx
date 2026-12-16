@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import Image from "next/image";
 import toast from "react-hot-toast";
@@ -24,48 +24,91 @@ export default function AdminPage() {
 
   const [items, setItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState("");
 
-  useEffect(() => {
-    async function fetchPendingItems() {
-      try {
-        const result = await authClient.token();
-        const token = result.data?.token;
+  const fetchPendingItems = useCallback(async () => {
+    try {
+      const result = await authClient.token();
+      const token = result.data?.token;
 
-        if (!token) {
-          toast.error("Please login again");
-          return;
-        }
-
-        const response = await fetch(`${API_URL}/admin/pending-menu`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.message || "Failed to load pending pizzas");
-        }
-
-        setItems(data);
-      } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : "Something went wrong"
-        );
-      } finally {
-        setLoading(false);
+      if (!token) {
+        toast.error("Please login again");
+        return;
       }
-    }
 
-    if (!isPending && session) {
-      fetchPendingItems();
-    } else if (!isPending && !session) {
+      const response = await fetch(`${API_URL}/admin/pending-menu`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to load pending pizzas");
+      }
+
+      setItems(data);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Something went wrong"
+      );
+    } finally {
       setLoading(false);
     }
-  }, [session, isPending]);
+  }, []);
 
-  if (isPending || loading) {
+  async function updateMenuStatus(
+    id: string,
+    status: "approved" | "rejected"
+  ) {
+    try {
+      setUpdatingId(id);
+
+      const result = await authClient.token();
+      const token = result.data?.token;
+
+      if (!token) {
+        toast.error("Please login again");
+        return;
+      }
+
+      const response = await fetch(`${API_URL}/admin/menu/${id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to update pizza");
+      }
+
+      toast.success(data.message);
+
+      setItems((previousItems) =>
+        previousItems.filter((item) => item._id !== id)
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Something went wrong"
+      );
+    } finally {
+      setUpdatingId("");
+    }
+  }
+
+  useEffect(() => {
+    if (!isPending && session?.user?.role === "admin") {
+      fetchPendingItems();
+    }
+  }, [isPending, session?.user?.role, fetchPendingItems]);
+
+  if (isPending) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <p className="text-gray-600">Loading dashboard...</p>
@@ -84,7 +127,17 @@ export default function AdminPage() {
   if (session.user.role !== "admin") {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-red-600">You are not authorized to access this page.</p>
+        <p className="text-red-600">
+          You are not authorized to access this page.
+        </p>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p className="text-gray-600">Loading dashboard...</p>
       </div>
     );
   }
@@ -111,6 +164,7 @@ export default function AdminPage() {
             <h2 className="text-xl font-bold text-gray-800">
               No Pending Pizzas
             </h2>
+
             <p className="mt-2 text-gray-500">
               New vendor submissions will appear here.
             </p>
@@ -154,6 +208,28 @@ export default function AdminPage() {
                   <span className="inline-block rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-700">
                     {item.status}
                   </span>
+
+                  <div className="flex gap-3 pt-2">
+                    <button
+                      onClick={() =>
+                        updateMenuStatus(item._id, "approved")
+                      }
+                      disabled={updatingId === item._id}
+                      className="flex-1 rounded-lg bg-green-600 px-4 py-2 font-semibold text-white hover:bg-green-700 disabled:opacity-50"
+                    >
+                      Approve
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        updateMenuStatus(item._id, "rejected")
+                      }
+                      disabled={updatingId === item._id}
+                      className="flex-1 rounded-lg bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                    >
+                      Reject
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -163,3 +239,4 @@ export default function AdminPage() {
     </main>
   );
 }
+
