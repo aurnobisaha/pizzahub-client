@@ -1,10 +1,11 @@
 
+
 "use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Pizza, LogOut, User } from "lucide-react";
+import { Pizza, LogOut, User, PlusCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
 import Image from "next/image";
@@ -59,6 +60,16 @@ export default function Navbar() {
           >
             Menu
           </Link>
+
+          {!isPending && session?.user?.role === "vendor" && (
+            <Link
+              href="/vendor/add-menu"
+              className="flex items-center gap-2 font-medium text-gray-700 hover:text-orange-600"
+            >
+              <PlusCircle size={18} />
+              Add Menu
+            </Link>
+          )}
         </div>
 
         <div className="flex items-center gap-3">

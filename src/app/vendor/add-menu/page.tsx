@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { authClient } from "@/lib/auth-client";
@@ -45,6 +44,9 @@ export default function AddMenuPage() {
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    // Keep the form reference before async operations
+    const form = event.currentTarget;
+
     if (!imageFile) {
       toast.error("Please select a pizza image");
       return;
@@ -60,6 +62,18 @@ export default function AddMenuPage() {
         toast.error("Please login again");
         return;
       }
+
+      // Get form information
+      const formData = new FormData(form);
+
+      const newItem = {
+        itemName: String(formData.get("itemName") || "").trim(),
+        category: String(formData.get("category") || ""),
+        price: Number(formData.get("price")),
+        location: String(formData.get("location") || "").trim(),
+        description: String(formData.get("description") || "").trim(),
+        images: [] as string[],
+      };
 
       // Upload image to ImgBB
       const uploadData = new FormData();
@@ -79,17 +93,7 @@ export default function AddMenuPage() {
         throw new Error(uploadedImage.message || "Image upload failed");
       }
 
-      // Get form information
-      const formData = new FormData(event.currentTarget);
-
-      const newItem = {
-        itemName: String(formData.get("itemName") || "").trim(),
-        category: String(formData.get("category") || ""),
-        price: Number(formData.get("price")),
-        location: String(formData.get("location") || "").trim(),
-        description: String(formData.get("description") || "").trim(),
-        images: [uploadedImage.imageUrl],
-      };
+      newItem.images = [uploadedImage.imageUrl];
 
       // Save pizza in MongoDB
       const response = await fetch(`${API_URL}/menu`, {
@@ -109,7 +113,7 @@ export default function AddMenuPage() {
 
       toast.success("Pizza submitted for admin approval!");
 
-      event.currentTarget.reset();
+      form.reset();
       setImageFile(null);
       setImagePreview("");
 
@@ -290,3 +294,4 @@ export default function AddMenuPage() {
     </main>
   );
 }
+
