@@ -31,6 +31,11 @@ export default function MenuDetailsPage() {
   const [item, setItem] = useState<MenuItem | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const [deliveryDate, setDeliveryDate] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
   useEffect(() => {
     if (isPending) return;
 
@@ -55,7 +60,10 @@ export default function MenuDetailsPage() {
         const data = await response.json();
         setItem(data);
       } catch (error) {
-        if (error instanceof Error && error.name !== "AbortError") {
+        if (
+          error instanceof Error &&
+          error.name !== "AbortError"
+        ) {
           toast.error(error.message);
         }
       } finally {
@@ -69,6 +77,59 @@ export default function MenuDetailsPage() {
 
     return () => controller.abort();
   }, [params.id, session, isPending, router]);
+
+  const handleOrder = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (!deliveryDate || !deliveryAddress.trim()) {
+      toast.error("Please provide delivery date and address");
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      const { data, error } = await authClient.token();
+
+      if (error || !data?.token) {
+        toast.error("Please login again");
+        return;
+      }
+
+      const response = await fetch(`${API_URL}/orders`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${data.token}`,
+        },
+        body: JSON.stringify({
+          itemId: item?._id,
+          deliveryDate,
+          deliveryAddress,
+          message,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Order failed");
+      }
+
+      toast.success("Order placed successfully!");
+      router.push("/dashboard");
+      router.refresh();
+
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong"
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   if (isPending || loading) {
     return (
@@ -100,8 +161,7 @@ export default function MenuDetailsPage() {
   }
 
   const isCustomer = session.user.role === "customer";
-  const isOwnItem =
-    session.user.id === item.vendorId;
+  const isOwnItem = session.user.id === item.vendorId;
 
   return (
     <main className="min-h-screen bg-orange-50 px-4 py-10 sm:px-6">
@@ -155,15 +215,63 @@ export default function MenuDetailsPage() {
             </div>
 
             {isCustomer && !isOwnItem ? (
-              <button
-                disabled
-                className="mt-8 cursor-not-allowed rounded-lg bg-orange-600 px-6 py-3 font-bold text-white opacity-60"
-              >
-                Place Order (Coming Next)
-              </button>
+              <form onSubmit={handleOrder} className="mt-8 space-y-4 border-t border-gray-100 pt-6">
+                <h2 className="text-xl font-bold text-gray-900">
+                  Place Your Order
+                </h2>
+
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-gray-700">
+                    Delivery Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    min={new Date().toLocaleDateString("en-CA")}
+                    value={deliveryDate}
+                    onChange={(e) => setDeliveryDate(e.target.value)}
+                    className="w-full rounded-lg border border-gray-200 px-4 py-3 outline-none focus:border-orange-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-gray-700">
+                    Delivery Address
+                  </label>
+                  <textarea
+                    required
+                    rows={3}
+                    value={deliveryAddress}
+                    onChange={(e) => setDeliveryAddress(e.target.value)}
+                    placeholder="Enter your full delivery address"
+                    className="w-full rounded-lg border border-gray-200 px-4 py-3 outline-none focus:border-orange-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-gray-700">
+                    Message (Optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder="Any special instructions?"
+                    className="w-full rounded-lg border border-gray-200 px-4 py-3 outline-none focus:border-orange-500"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full rounded-lg bg-orange-600 px-6 py-3 font-bold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {submitting ? "Placing Order..." : "Place Order"}
+                </button>
+              </form>
             ) : (
               <p className="mt-8 rounded-lg bg-orange-50 p-4 text-sm font-medium text-orange-700">
-                Only customers can place orders for this pizza.
+                Only customers can place orders for this pizza. Vendors cannot order their own items.
               </p>
             )}
           </div>
@@ -172,3 +280,4 @@ export default function MenuDetailsPage() {
     </main>
   );
 }
+
