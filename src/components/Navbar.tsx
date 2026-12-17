@@ -1,12 +1,17 @@
 
-
-
 "use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Pizza, LogOut, User, PlusCircle, LayoutDashboard } from "lucide-react";
+import {
+  Pizza,
+  LogOut,
+  User,
+  PlusCircle,
+  LayoutDashboard,
+  ClipboardList,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
 import Image from "next/image";
@@ -73,13 +78,23 @@ export default function Navbar() {
           )}
 
           {!isPending && session?.user?.role === "vendor" && (
-            <Link
-              href="/vendor/add-menu"
-              className="flex items-center gap-2 font-medium text-gray-700 hover:text-orange-600"
-            >
-              <PlusCircle size={18} />
-              Add Menu
-            </Link>
+            <>
+              <Link
+                href="/vendor/add-menu"
+                className="flex items-center gap-2 font-medium text-gray-700 hover:text-orange-600"
+              >
+                <PlusCircle size={18} />
+                Add Menu
+              </Link>
+
+              <Link
+                href="/vendor/orders"
+                className="flex items-center gap-2 font-medium text-gray-700 hover:text-orange-600"
+              >
+                <ClipboardList size={18} />
+                My Orders
+              </Link>
+            </>
           )}
 
           {!isPending && session?.user?.role === "admin" && (
