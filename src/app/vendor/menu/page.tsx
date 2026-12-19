@@ -20,7 +20,7 @@ type MenuItem = {
 };
 
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_API_URL || "https://pizzahub-server-theta.vercel.app";
 
 export default function VendorMenuPage() {
   const { data: session, isPending } = authClient.useSession();

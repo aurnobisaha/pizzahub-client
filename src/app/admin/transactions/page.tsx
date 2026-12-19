@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_API_URL || "https://pizzahub-server-theta.vercel.app";
 
 interface Transaction {
   _id: string;

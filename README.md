@@ -77,7 +77,7 @@ npm install
 Create a `.env` file and add the required environment variables.
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:5000
+NEXT_PUBLIC_API_URL=https://pizzahub-server-theta.vercel.app
 ```
 
 Add the other Better Auth and authentication provider variables required by your project.

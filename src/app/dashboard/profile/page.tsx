@@ -7,7 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import toast from "react-hot-toast";
 import { Save, User, Mail, Camera } from "lucide-react";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL ||"https://pizzahub-server-theta.vercel.app";
 
 export default function CustomerProfilePage() {
   const { data: session, isPending, refetch } = authClient.useSession();

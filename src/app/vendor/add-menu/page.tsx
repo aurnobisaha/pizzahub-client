@@ -8,7 +8,7 @@ import { ImagePlus, Pizza } from "lucide-react";
 import toast from "react-hot-toast";
 import Image from "next/image";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://pizzahub-server-theta.vercel.app";
 
 export default function AddMenuPage() {
   const [imagePreview, setImagePreview] = useState("");

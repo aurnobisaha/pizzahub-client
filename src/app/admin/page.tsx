@@ -7,7 +7,7 @@ import Image from "next/image";
 import toast from "react-hot-toast";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://pizzahub-server-theta.vercel.app";
 
 interface MenuItem {
   _id: string;

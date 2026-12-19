@@ -15,7 +15,7 @@ import {
 import toast from "react-hot-toast";
 
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_API_URL || "https://pizzahub-server-theta.vercel.app";
 
 export default function VendorSubscriptionPage() {
   const router = useRouter();
@@ -121,7 +121,6 @@ export default function VendorSubscriptionPage() {
           </p>
         </div>
 
-        {/* Current Plan */}
         <div className="rounded-xl border border-orange-100 bg-orange-50 p-6">
           <div className="flex items-center gap-4">
             <div className="rounded-xl bg-white p-3">
@@ -140,9 +139,7 @@ export default function VendorSubscriptionPage() {
           </div>
         </div>
 
-        {/* Plans */}
         <div className="grid gap-6 md:grid-cols-2">
-          {/* Free Plan */}
           <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             <div className="mb-5 flex items-center gap-3">
               <Pizza className="text-orange-600" size={28} />
@@ -188,7 +185,6 @@ export default function VendorSubscriptionPage() {
             )}
           </div>
 
-          {/* Premium Plan */}
           <div className="rounded-xl border-2 border-orange-500 bg-white p-6 shadow-sm">
             <div className="mb-5 flex items-center gap-3">
               <Sparkles className="text-orange-600" size={28} />
@@ -230,17 +226,22 @@ export default function VendorSubscriptionPage() {
                 Your Current Plan
               </div>
             ) : (
-              <button
-                onClick={() =>
-                  toast("Premium payment will be connected later.")
-                }
-                className="mt-7 w-full rounded-lg bg-orange-600 px-5 py-3 font-semibold text-white transition hover:bg-orange-700"
+              <form
+                action="/api/checkout_sessions"
+                method="POST"
+                className="mt-7"
               >
-                <span className="flex items-center justify-center gap-2">
-                  <Crown size={19} />
-                  Upgrade to Premium
-                </span>
-              </button>
+                <button
+                  type="submit"
+                  role="link"
+                  className="w-full rounded-lg bg-orange-600 px-5 py-3 font-semibold text-white transition hover:bg-orange-700"
+                >
+                  <span className="flex items-center justify-center gap-2">
+                    <Crown size={19} />
+                    Upgrade to Premium
+                  </span>
+                </button>
+              </form>
             )}
           </div>
         </div>
