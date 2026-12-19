@@ -127,3 +127,55 @@
     @apply font-sans;
     }
 }
+
+/* PizzaHub Dark Mode */
+html.dark body {
+  background-color: #15161b;
+  color: #f3f4f6;
+}
+
+html.dark header,
+html.dark .bg-white {
+  background-color: #222630 !important;
+}
+
+html.dark .bg-orange-50 {
+  background-color: #1d2028 !important;
+}
+
+html.dark .bg-orange-100 {
+  background-color: #34303a !important;
+}
+
+html.dark .text-gray-900,
+html.dark .text-gray-800 {
+  color: #f3f4f6 !important;
+}
+
+html.dark .text-gray-700,
+html.dark .text-gray-600,
+html.dark .text-gray-500 {
+  color: #c4c7d0 !important;
+}
+
+html.dark .border-gray-200,
+html.dark .border-gray-100 {
+  border-color: #383d49 !important;
+}
+
+html.dark .border {
+  border-color: #383d49;
+}
+
+html.dark input,
+html.dark textarea,
+html.dark select {
+  background-color: #222630;
+  color: #f3f4f6;
+  border-color: #383d49;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #9ca3af;
+}

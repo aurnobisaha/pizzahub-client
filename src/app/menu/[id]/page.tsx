@@ -1,11 +1,10 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { Pizza, ArrowLeft } from "lucide-react";
+import { Pizza, ArrowLeft, Calendar } from "lucide-react";
 import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
 
@@ -147,9 +146,11 @@ export default function MenuDetailsPage() {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center bg-orange-50 px-4">
         <Pizza size={60} className="text-orange-400" />
+
         <h2 className="mt-4 text-2xl font-bold text-gray-900">
           Pizza Not Found
         </h2>
+
         <Link
           href="/menu"
           className="mt-6 rounded-lg bg-orange-600 px-5 py-3 font-semibold text-white hover:bg-orange-700"
@@ -204,18 +205,23 @@ export default function MenuDetailsPage() {
 
             <div className="mt-6 border-t border-gray-100 pt-6">
               <p className="text-sm text-gray-500">Price</p>
+
               <p className="mt-1 text-3xl font-extrabold text-orange-600">
                 ৳{item.price}
               </p>
 
               <p className="mt-4 text-sm text-gray-500">Location</p>
+
               <p className="mt-1 font-semibold text-gray-800">
                 {item.location}
               </p>
             </div>
 
             {isCustomer && !isOwnItem ? (
-              <form onSubmit={handleOrder} className="mt-8 space-y-4 border-t border-gray-100 pt-6">
+              <form
+                onSubmit={handleOrder}
+                className="mt-8 space-y-4 border-t border-gray-100 pt-6"
+              >
                 <h2 className="text-xl font-bold text-gray-900">
                   Place Your Order
                 </h2>
@@ -224,20 +230,32 @@ export default function MenuDetailsPage() {
                   <label className="mb-2 block text-sm font-semibold text-gray-700">
                     Delivery Date
                   </label>
-                  <input
-                    type="date"
-                    required
-                    min={new Date().toLocaleDateString("en-CA")}
-                    value={deliveryDate}
-                    onChange={(e) => setDeliveryDate(e.target.value)}
-                    className="w-full rounded-lg border border-gray-200 px-4 py-3 outline-none focus:border-orange-500"
-                  />
+
+                  <div className="relative">
+                    <input
+                      type="date"
+                      required
+                      min={new Date().toLocaleDateString("en-CA")}
+                      value={deliveryDate}
+                      onChange={(e) => setDeliveryDate(e.target.value)}
+                      onClick={(e) => {
+                        e.currentTarget.showPicker?.();
+                      }}
+                      className="date-input w-full cursor-pointer rounded-lg border border-gray-200 py-3 pl-4 pr-12 text-gray-700 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                    />
+
+                    <Calendar
+                      size={20}
+                      className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-orange-500"
+                    />
+                  </div>
                 </div>
 
                 <div>
                   <label className="mb-2 block text-sm font-semibold text-gray-700">
                     Delivery Address
                   </label>
+
                   <textarea
                     required
                     rows={3}
@@ -252,6 +270,7 @@ export default function MenuDetailsPage() {
                   <label className="mb-2 block text-sm font-semibold text-gray-700">
                     Message (Optional)
                   </label>
+
                   <textarea
                     rows={2}
                     value={message}
@@ -280,4 +299,7 @@ export default function MenuDetailsPage() {
     </main>
   );
 }
+
+
+
 

@@ -3,8 +3,18 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, MapPin, Package, Pizza } from "lucide-react";
+import {
+  CalendarDays,
+  MapPin,
+  Package,
+  Pizza,
+  XCircle,
+  CheckCircle2,
+  Circle,
+} from "lucide-react";
+import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -26,6 +36,7 @@ export default function CustomerDashboard() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (isPending) return;
@@ -63,7 +74,6 @@ export default function CustomerDashboard() {
         }
 
         const data = await response.json();
-
         setOrders(Array.isArray(data) ? data : data.orders || []);
       } catch (err) {
         if (err instanceof Error && err.name !== "AbortError") {
@@ -80,6 +90,57 @@ export default function CustomerDashboard() {
 
     return () => controller.abort();
   }, [session, isPending, router]);
+
+  const handleCancelOrder = async (orderId: string) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to cancel this order?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setCancellingId(orderId);
+
+      const tokenResponse = await authClient.token();
+      const token = tokenResponse.data?.token;
+
+      if (!token) {
+        throw new Error("Authentication token not found.");
+      }
+
+      const response = await fetch(
+        `${API_URL}/customer/orders/${orderId}/cancel`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to cancel order.");
+      }
+
+      setOrders((previousOrders) =>
+        previousOrders.map((order) =>
+          order._id === orderId
+            ? { ...order, status: "cancelled" }
+            : order
+        )
+      );
+
+      toast.success("Order cancelled successfully!");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Something went wrong."
+      );
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   if (isPending || !session) {
     return (
@@ -106,9 +167,53 @@ export default function CustomerDashboard() {
     }
   };
 
+  const getTimeline = (status: Order["status"]) => {
+    const isFinal = status !== "pending";
+
+    let finalLabel = "Awaiting Response";
+    let finalColor = "text-gray-400";
+
+    if (status === "accepted") {
+      finalLabel = "Accepted";
+      finalColor = "text-green-600";
+    } else if (status === "rejected") {
+      finalLabel = "Rejected";
+      finalColor = "text-red-600";
+    } else if (status === "cancelled") {
+      finalLabel = "Cancelled";
+      finalColor = "text-gray-600";
+    }
+
+    return [
+      {
+        label: "Order Placed",
+        description: "Your order has been submitted.",
+        completed: true,
+        color: "text-green-600",
+      },
+      {
+        label: "Restaurant Response",
+        description: isFinal
+          ? "The restaurant has responded to your order."
+          : "Waiting for the restaurant to respond.",
+        completed: isFinal,
+        color: isFinal ? "text-green-600" : "text-orange-600",
+      },
+      {
+        label: finalLabel,
+        description:
+          status === "pending"
+            ? "Final status will appear after the restaurant responds."
+            : `Your order is ${status}.`,
+        completed: isFinal,
+        color: finalColor,
+      },
+    ];
+  };
+
   return (
-    <main className="min-h-screen bg-gray-50 px-6 py-12">
-      <div className="mx-auto max-w-7xl">
+    <DashboardLayout role="customer">
+      <div>
         <div className="mb-10">
           <p className="font-semibold text-orange-600">
             CUSTOMER DASHBOARD
@@ -123,7 +228,7 @@ export default function CustomerDashboard() {
           </p>
         </div>
 
-        <div className="mb-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mb-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           <div className="rounded-xl border bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <p className="text-gray-600">Total Orders</p>
@@ -208,7 +313,8 @@ export default function CustomerDashboard() {
                   <div className="mt-5 grid gap-3 text-sm text-gray-600 sm:grid-cols-2">
                     <p className="flex items-center gap-2">
                       <CalendarDays size={17} className="text-orange-600" />
-                      Delivery: {new Date(order.deliveryDate).toLocaleDateString()}
+                      Delivery:{" "}
+                      {new Date(order.deliveryDate).toLocaleDateString()}
                     </p>
 
                     <p className="flex items-center gap-2">
@@ -216,12 +322,67 @@ export default function CustomerDashboard() {
                       {order.deliveryAddress}
                     </p>
                   </div>
+
+                  {/* Order Status Timeline */}
+                  <div className="mt-7 rounded-xl bg-orange-50 p-5">
+                    <h4 className="mb-5 font-bold text-gray-900">
+                      Order Status Timeline
+                    </h4>
+
+                    <div className="space-y-5">
+                      {getTimeline(order.status).map((step, index) => (
+                        <div key={step.label} className="flex gap-3">
+                          <div className="flex flex-col items-center">
+                            {step.completed ? (
+                              <CheckCircle2
+                                size={22}
+                                className={step.color}
+                              />
+                            ) : (
+                              <Circle
+                                size={22}
+                                className={step.color}
+                              />
+                            )}
+
+                            {index !== 2 && (
+                              <div className="mt-1 h-7 w-0.5 bg-orange-200" />
+                            )}
+                          </div>
+
+                          <div>
+                            <p className={`font-semibold ${step.color}`}>
+                              {step.label}
+                            </p>
+                            <p className="mt-1 text-sm text-gray-600">
+                              {step.description}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {order.status === "pending" && (
+                    <button
+                      onClick={() => handleCancelOrder(order._id)}
+                      disabled={cancellingId === order._id}
+                      className="mt-5 flex items-center gap-2 rounded-lg border border-red-500 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <XCircle size={17} />
+                      {cancellingId === order._id
+                        ? "Cancelling..."
+                        : "Cancel Order"}
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
           )}
         </section>
       </div>
-    </main>
+    </DashboardLayout>
   );
 }
+
+

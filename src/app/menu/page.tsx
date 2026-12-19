@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Search, SlidersHorizontal, Pizza } from "lucide-react";
+import { Search, SlidersHorizontal, Pizza, Crown } from "lucide-react";
 
 type MenuItem = {
   _id: string;
@@ -14,6 +14,7 @@ type MenuItem = {
   price: number;
   location: string;
   images: string[];
+  isPremiumVendor?: boolean;
 };
 
 const API_URL =
@@ -53,7 +54,7 @@ export default function MenuPage() {
           throw new Error("Failed to load menu.");
         }
 
-        const data = await response.json();
+        const data: MenuItem[] = await response.json();
         setMenuItems(data);
       } catch (err) {
         if (err instanceof Error && err.name !== "AbortError") {
@@ -195,6 +196,13 @@ export default function MenuPage() {
                   ) : (
                     <Pizza size={64} className="text-orange-400" />
                   )}
+
+                  {item.isPremiumVendor && (
+                    <div className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-yellow-400 px-3 py-1.5 text-xs font-extrabold text-yellow-950 shadow-md">
+                      <Crown size={14} />
+                      PREMIUM
+                    </div>
+                  )}
                 </div>
 
                 <div className="p-5">
@@ -236,4 +244,5 @@ export default function MenuPage() {
     </main>
   );
 }
+
 
